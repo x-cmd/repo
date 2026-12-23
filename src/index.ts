@@ -117,13 +117,6 @@ export default {
     const url = new URL(request.url);
     const split = splitEco(url.pathname);
     if (!split) return fetch(request);
-    // 探针：/deb/probe/<索引路径> → 索引从 raw.githubusercontent 取
-    // （只处理索引；包路径仍走映射表，才能验到 release）
-    if (split.rest.startsWith('probe/') && split.rest.includes('dists/')) {
-      const { repo, ref } = ECOSYSTEMS[split.eco];
-      const raw = `https://raw.githubusercontent.com/${repo}/${ref}/probe/${split.rest.slice('probe/'.length)}`;
-      return fetch(raw, request);
-    }
 
     const maps = await getMaps();
     const target = (maps[split.eco] || {})[split.rest];
