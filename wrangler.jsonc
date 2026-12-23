@@ -22,12 +22,16 @@
   "routes": [
     { "pattern": "www.x-cmd.com/deb/pool/*", "zone_name": "x-cmd.com" },
     { "pattern": "www.x-cmd.com/deb/keys/*", "zone_name": "x-cmd.com" },
+    { "pattern": "www.x-cmd.com/deb/dists/*", "zone_name": "x-cmd.com" },
     { "pattern": "www.x-cmd.com/rpm/Packages/*", "zone_name": "x-cmd.com" },
+    { "pattern": "www.x-cmd.com/rpm/repodata/*", "zone_name": "x-cmd.com" },
     { "pattern": "www.x-cmd.com/apk/*", "zone_name": "x-cmd.com" },
     { "pattern": "www.x-cmd.com/pacman/*", "zone_name": "x-cmd.com" },
     { "pattern": "x-cmd.com/deb/pool/*", "zone_name": "x-cmd.com" },
     { "pattern": "x-cmd.com/deb/keys/*", "zone_name": "x-cmd.com" },
+    { "pattern": "x-cmd.com/deb/dists/*", "zone_name": "x-cmd.com" },
     { "pattern": "x-cmd.com/rpm/Packages/*", "zone_name": "x-cmd.com" },
+    { "pattern": "x-cmd.com/rpm/repodata/*", "zone_name": "x-cmd.com" },
     { "pattern": "x-cmd.com/apk/*", "zone_name": "x-cmd.com" },
     { "pattern": "x-cmd.com/pacman/*", "zone_name": "x-cmd.com" }
   ],

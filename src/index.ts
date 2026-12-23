@@ -152,7 +152,8 @@ export default {
       ? [pages, files]                    // 公钥：Pages 优先（文件小、快、不受 OSS 波动影响）
       : isDoc
         ? [docs, pages]                   // 文档页：cn 站优先，Pages 兜底（cn 没开这个生态的文档时）
-        : [files, pages];                 // 仓库文件：cn 站优先，Pages 兜底
+        : [pages, files];                 // 仓文件（索引/包）：**Pages 优先** —— 仓才是事实源，
+                                          // cn 站上的那份是旧快照，索引滞后会让客户端找不到新包
     const tail = split.rest ? `/${split.rest}` : '/';
 
     let last: Response | null = null;
