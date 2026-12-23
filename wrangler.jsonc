@@ -8,26 +8,27 @@
     "enabled": true,
     "head_sampling_rate": 1
   },
-  // 挂载点：四个生态仓的路径。
-  // 逐条声明，不做通配接管 —— 其余路径照常回源到静态站。
+  // 挂载点：只接**包文件**的路径。
   //
-  // 注意：Cloudflare 的 * 跨斜杠，所以按「整段」写：精确路径 + 路径/*。
+  // 索引、文档页、页面都不接管 —— 那些仍由 CF 原路由发（Pages / 站点）。
+  // 只接包路径，是因为协议把包的位置写死成"与索引同目录"：
+  //   deb    /deb/pool/**
+  //   rpm    /rpm/Packages/**
+  //   apk    /apk/**/*.apk
+  //   pacman /pacman/*.pkg.tar.zst
+  //
+  // 注意：一条 "www.x-cmd.com/deb/*" 会把 /deb/ 的文档页也吃进来
+  // （Cloudflare 的 * 跨斜杠），所以按「整段」写：精确路径 + 路径/*。
   "routes": [
-    { "pattern": "www.x-cmd.com/deb", "zone_name": "x-cmd.com" },
-    { "pattern": "www.x-cmd.com/deb/*", "zone_name": "x-cmd.com" },
-    { "pattern": "www.x-cmd.com/rpm", "zone_name": "x-cmd.com" },
-    { "pattern": "www.x-cmd.com/rpm/*", "zone_name": "x-cmd.com" },
-    { "pattern": "www.x-cmd.com/apk", "zone_name": "x-cmd.com" },
+    { "pattern": "www.x-cmd.com/deb/pool/*", "zone_name": "x-cmd.com" },
+    { "pattern": "www.x-cmd.com/deb/keys/*", "zone_name": "x-cmd.com" },
+    { "pattern": "www.x-cmd.com/rpm/Packages/*", "zone_name": "x-cmd.com" },
     { "pattern": "www.x-cmd.com/apk/*", "zone_name": "x-cmd.com" },
-    { "pattern": "www.x-cmd.com/pacman", "zone_name": "x-cmd.com" },
     { "pattern": "www.x-cmd.com/pacman/*", "zone_name": "x-cmd.com" },
-    { "pattern": "x-cmd.com/deb", "zone_name": "x-cmd.com" },
-    { "pattern": "x-cmd.com/deb/*", "zone_name": "x-cmd.com" },
-    { "pattern": "x-cmd.com/rpm", "zone_name": "x-cmd.com" },
-    { "pattern": "x-cmd.com/rpm/*", "zone_name": "x-cmd.com" },
-    { "pattern": "x-cmd.com/apk", "zone_name": "x-cmd.com" },
+    { "pattern": "x-cmd.com/deb/pool/*", "zone_name": "x-cmd.com" },
+    { "pattern": "x-cmd.com/deb/keys/*", "zone_name": "x-cmd.com" },
+    { "pattern": "x-cmd.com/rpm/Packages/*", "zone_name": "x-cmd.com" },
     { "pattern": "x-cmd.com/apk/*", "zone_name": "x-cmd.com" },
-    { "pattern": "x-cmd.com/pacman", "zone_name": "x-cmd.com" },
     { "pattern": "x-cmd.com/pacman/*", "zone_name": "x-cmd.com" }
   ],
   // 不开 workers.dev：线上只走 www.x-cmd.com 的路由。

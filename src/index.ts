@@ -21,12 +21,57 @@
  */
 
 // 各生态的根路径 → 映射表所在的仓 + 静态内容所在的 Pages
-const ECOSYSTEMS: Record<string, { repo: string; ref: string; pages: string }> = {
-  deb: { repo: 'x-cmd/deb', ref: 'main', pages: 'https://x-cmd.github.io/deb' },
-  rpm: { repo: 'x-cmd/rpm', ref: 'main', pages: 'https://x-cmd.github.io/rpm' },
-  apk: { repo: 'x-cmd/apk', ref: 'main', pages: 'https://x-cmd.github.io/apk' },
-  pacman: { repo: 'x-cmd/pacman', ref: 'main', pages: 'https://x-cmd.github.io/pacman' },
+const ECOSYSTEMS: Record<string, {
+  repo: string
+  ref: string
+  /** 仓库文件（索引、包清单）的源 */
+  files: string
+  /** 文档页的源 */
+  docs: string
+  /** 公钥目录的源（GitHub Pages：文件小且稳定） */
+  pages: string
+}> = {
+  deb: {
+    repo: 'x-cmd/deb',
+    ref: 'main',
+    files: 'https://cn.x-cmd.com/deb',
+    docs: 'https://cn.x-cmd.com/deb',
+    pages: 'https://x-cmd.github.io/deb',
+  },
+  rpm: {
+    repo: 'x-cmd/rpm',
+    ref: 'main',
+    files: 'https://cn.x-cmd.com/rpm',
+    docs: 'https://cn.x-cmd.com/rpm',
+    pages: 'https://x-cmd.github.io/rpm',
+  },
+  apk: {
+    repo: 'x-cmd/apk',
+    ref: 'main',
+    files: 'https://cn.x-cmd.com/apk',
+    docs: 'https://cn.x-cmd.com/apk',
+    pages: 'https://x-cmd.github.io/apk',
+  },
+  pacman: {
+    repo: 'x-cmd/pacman',
+    ref: 'main',
+    files: 'https://cn.x-cmd.com/pacman',
+    docs: 'https://cn.x-cmd.com/pacman',
+    pages: 'https://x-cmd.github.io/pacman',
+  },
 };
+
+/**
+ * 仓库文件的路径特征 —— 这些走 GitHub Pages，其余走文档站。
+ *   deb     dists/ pool/ keys/
+ *   rpm     repodata/ Packages/（包在 Packages/ 下）
+ *   apk     <arch>/APKINDEX.tar.gz 与 *.apk
+ *   pacman  *.db *.db.tar.gz *.files* *.pkg.tar.zst
+ */
+const REPO_FILE_RE =
+  /^(dists|pool|keys|repodata|Packages)\// ||
+  /(^|\/)[^/]+\.(db|db\.tar\.gz|files|files\.tar\.gz|asc|fpr|pkg\.tar\.zst|rpm|deb|apk)$/ ||
+  /(^|\/)APKINDEX\.tar\.gz$/;
 
 // 映射表缓存
 const TTL_MS = 5 * 60 * 1000;
@@ -80,8 +125,23 @@ export default {
       return Response.redirect(target, 302);
     }
 
-    // 没命中 → 透传给该生态的 GitHub Pages（索引、文档、页面）
-    const { pages } = ECOSYSTEMS[split.eco];
-    return fetch(`${pages}${url.pathname}${url.search}`, request);
+    // 没命中 → 透传：仓库文件走 Pages，文档页走站点
+    // 没命中 → 透传
+    const { files, docs } = ECOSYSTEMS[split.eco];
+    const isDoc = split.rest === '' || !REPO_FILE_RE.test(split.rest);
+    // 公钥目录走 Pages：文件小、Pages 快，且不受 cn 站（OSS）波动影响
+    const base = split.rest.startsWith('keys/')
+      ? ECOSYSTEMS[split.eco].pages
+      : isDoc ? docs : files;
+    const tail = split.rest ? `/${split.rest}` : '/';
+    const url2 = `${base}${tail}${url.search}`;
+    try {
+      const res = await fetch(url2, request);
+      // 源站偶发 5xx/超时 → 重试一次
+      if (res.status >= 500) return await fetch(url2, request);
+      return res;
+    } catch {
+      return await fetch(url2, request);
+    }
   },
 };
