@@ -68,10 +68,28 @@ const ECOSYSTEMS: Record<string, {
  *   apk     <arch>/APKINDEX.tar.gz 与 *.apk
  *   pacman  *.db *.db.tar.gz *.files* *.pkg.tar.zst
  */
-const REPO_FILE_RE =
-  /^(dists|pool|keys|repodata|Packages)\// ||
-  /(^|\/)[^/]+\.(db|db\.tar\.gz|files|files\.tar\.gz|asc|fpr|pkg\.tar\.zst|rpm|deb|apk)$/ ||
-  /(^|\/)APKINDEX\.tar\.gz$/;
+/**
+ * 仓库文件的路径特征 —— 这些走仓（cn 站 / Pages），其余走文档页。
+ *   deb     dists/ pool/ keys/
+ *   rpm     repodata/ Packages/（包在 Packages/ 下）
+ *   apk     <arch>/APKINDEX.tar.gz 与 *.apk
+ *   pacman  *.db *.db.tar.gz *.files* *.pkg.tar.zst
+ *
+ * 注意：三条规则必须**合成一个正则**。写成 `/a/ || /b/ || /c/` 的话，
+ * `||` 返回的是第一个操作数（不是布尔）⇒ 后两条规则静默失效。
+ */
+const REPO_FILE_RE = new RegExp(
+  [
+    /^(dists|pool|keys|repodata|Packages)\//.source,
+    /(^|\/)[^/]+\.(db|db\.tar\.gz|files|files\.tar\.gz|asc|fpr|pkg\.tar\.zst|rpm|deb|apk)$/.source,
+    /(^|\/)APKINDEX\.tar\.gz$/.source,
+  ].join('|'),
+);
+
+/** 这条路径是仓里的文件（索引/包/公钥），还是文档页？ */
+export function isRepoFile(rest: string): boolean {
+  return REPO_FILE_RE.test(rest);
+}
 
 // 映射表缓存
 const TTL_MS = 5 * 60 * 1000;
@@ -125,23 +143,32 @@ export default {
       return Response.redirect(target, 302);
     }
 
-    // 没命中 → 透传：仓库文件走 Pages，文档页走站点
-    // 没命中 → 透传
-    const { files, docs } = ECOSYSTEMS[split.eco];
-    const isDoc = split.rest === '' || !REPO_FILE_RE.test(split.rest);
-    // 公钥目录走 Pages：文件小、Pages 快，且不受 cn 站（OSS）波动影响
-    const base = split.rest.startsWith('keys/')
-      ? ECOSYSTEMS[split.eco].pages
-      : isDoc ? docs : files;
+    // 没命中 → 透传：文档页走站点，仓库文件先走 cn 站（OSS），404 再回退 Pages。
+    // 两个源各管一部分：cn 站有 dists/repodata，有的仓只在 Pages 上有 db/公钥 ——
+    // 与其把「谁在哪」写死，不如 404 就换另一个源。
+    const { files, docs, pages } = ECOSYSTEMS[split.eco];
+    const isDoc = split.rest === '' || !isRepoFile(split.rest);
+    const bases = split.rest.startsWith('keys/')
+      ? [pages, files]                    // 公钥：Pages 优先（文件小、快、不受 OSS 波动影响）
+      : isDoc
+        ? [docs, pages]                   // 文档页：cn 站优先，Pages 兜底（cn 没开这个生态的文档时）
+        : [files, pages];                 // 仓库文件：cn 站优先，Pages 兜底
     const tail = split.rest ? `/${split.rest}` : '/';
-    const url2 = `${base}${tail}${url.search}`;
-    try {
-      const res = await fetch(url2, request);
-      // 源站偶发 5xx/超时 → 重试一次
-      if (res.status >= 500) return await fetch(url2, request);
-      return res;
-    } catch {
-      return await fetch(url2, request);
+
+    let last: Response | null = null;
+    for (const base of bases) {
+      const url2 = `${base}${tail}${url.search}`;
+      try {
+        let res = await fetch(url2, request);
+        // 源站偶发 5xx/超时 → 重试一次
+        if (res.status >= 500) res = await fetch(url2, request);
+        last = res;
+        if (res.status === 404 && base !== bases[bases.length - 1]) continue;
+        return res;
+      } catch {
+        continue;
+      }
     }
+    return last ?? new Response('not found', { status: 404 });
   },
 };

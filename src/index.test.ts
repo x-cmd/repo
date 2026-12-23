@@ -5,7 +5,7 @@
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { splitEco } from './index.ts';
+import { splitEco, isRepoFile } from './index.ts';
 
 test('切出生态与相对路径', () => {
   const a = splitEco('/deb/pool/main/x/x-cmd/x-cmd_0.9.9_all.deb');
@@ -53,4 +53,23 @@ test('映射命中与未命中', () => {
   const idx = splitEco('/deb/dists/stable/Release');
   assert.ok(idx);
   assert.equal(maps.deb[idx.rest], undefined);
+});
+
+test('仓文件与文档页分得清', () => {
+  // 索引 / 包 / 公钥 ⇒ 仓文件（走仓，不走文档页）
+  assert.equal(isRepoFile('dists/stable/Release'), true);
+  assert.equal(isRepoFile('pool/main/x/x-cmd/x-cmd_0.9.9_all.deb'), true);
+  assert.equal(isRepoFile('keys/x-cmd-official-signkey.asc'), true);
+  assert.equal(isRepoFile('repodata/repomd.xml'), true);
+  assert.equal(isRepoFile('Packages/x-cmd_0.9.9_all.rpm'), true);
+  assert.equal(isRepoFile('noarch/APKINDEX.tar.gz'), true);
+  assert.equal(isRepoFile('x86_64/APKINDEX.tar.gz'), true);
+  assert.equal(isRepoFile('x-cmd.db'), true);
+  assert.equal(isRepoFile('x-cmd.db.tar.gz'), true);
+  assert.equal(isRepoFile('x-cmd_0.9.9_all.pkg.tar.zst'), true);
+
+  // 文档页 ⇒ 不是仓文件
+  assert.equal(isRepoFile('docs/0-install/cn.md'), false);
+  assert.equal(isRepoFile('README.md'), false);
+  assert.equal(isRepoFile('0-install/cn'), false);
 });
