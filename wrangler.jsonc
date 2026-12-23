@@ -1,0 +1,36 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "x-repo",
+  "main": "src/index.ts",
+  "account_id": "9b91040f4823535bef6af07dcc3f1e58",
+  "compatibility_date": "2026-09-01",
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1
+  },
+  // 挂载点：四个生态仓的路径。
+  // 逐条声明，不做通配接管 —— 其余路径照常回源到静态站。
+  //
+  // 注意：Cloudflare 的 * 跨斜杠，所以按「整段」写：精确路径 + 路径/*。
+  "routes": [
+    { "pattern": "www.x-cmd.com/deb", "zone_name": "x-cmd.com" },
+    { "pattern": "www.x-cmd.com/deb/*", "zone_name": "x-cmd.com" },
+    { "pattern": "www.x-cmd.com/rpm", "zone_name": "x-cmd.com" },
+    { "pattern": "www.x-cmd.com/rpm/*", "zone_name": "x-cmd.com" },
+    { "pattern": "www.x-cmd.com/apk", "zone_name": "x-cmd.com" },
+    { "pattern": "www.x-cmd.com/apk/*", "zone_name": "x-cmd.com" },
+    { "pattern": "www.x-cmd.com/pacman", "zone_name": "x-cmd.com" },
+    { "pattern": "www.x-cmd.com/pacman/*", "zone_name": "x-cmd.com" },
+    { "pattern": "x-cmd.com/deb", "zone_name": "x-cmd.com" },
+    { "pattern": "x-cmd.com/deb/*", "zone_name": "x-cmd.com" },
+    { "pattern": "x-cmd.com/rpm", "zone_name": "x-cmd.com" },
+    { "pattern": "x-cmd.com/rpm/*", "zone_name": "x-cmd.com" },
+    { "pattern": "x-cmd.com/apk", "zone_name": "x-cmd.com" },
+    { "pattern": "x-cmd.com/apk/*", "zone_name": "x-cmd.com" },
+    { "pattern": "x-cmd.com/pacman", "zone_name": "x-cmd.com" },
+    { "pattern": "x-cmd.com/pacman/*", "zone_name": "x-cmd.com" }
+  ],
+  // 不开 workers.dev：线上只走 www.x-cmd.com 的路由。
+  "workers_dev": false,
+  "preview_urls": false
+}
