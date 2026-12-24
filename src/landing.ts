@@ -37,6 +37,61 @@ export interface EcoMeta {
 /** 各生态的落地页元信息 */
 export const ECOS: EcoMeta[] = [
   {
+    id: 'deb',
+    title: 'x-cmd · Debian / Ubuntu',
+    tagline: '官方 APT 仓库：x-cmd 本体，加上几个好用的命令行工具。',
+    os: 'Debian · Ubuntu',
+    install: [
+      'echo "deb [trusted=yes] https://www.x-cmd.com/deb/ stable main" \\',
+      '  | sudo tee /etc/apt/sources.list.d/x-cmd.list',
+      'sudo apt update',
+      'sudo apt install -y x-cmd',
+    ],
+    alt: [
+      ['装别的包', ['sudo apt install -y spinip token-actuary zhhz']],
+      ['指定版本', ['sudo apt install -y spinip=0.3.0']],
+    ],
+    docs: 'https://www.x-cmd.com/deb/docs/0-install/cn.md',
+    source: 'https://github.com/x-cmd/deb',
+    key: 'https://www.x-cmd.com/deb/keys/x-cmd-official-signkey.asc',
+    packages: [['x-cmd', '0.9.9'], ['spinip', '0.4.1'], ['token-actuary', '0.1.2'], ['zhhz', '0.8.4']],
+    faq: [
+      [
+        '要加 [trusted=yes] 吗？',
+        '目前要：仓库还没用官方私钥签名（私钥只在 CI 里），apt 会拒签未知的签名。签名上线后这个参数可以去掉。',
+      ],
+      [
+        '自己怎么核对包？',
+        '从索引里取 SHA-256，下载 .deb 后 sha256sum -c 比对，再 apt install ./xxx.deb。',
+      ],
+    ],
+  },
+  {
+    id: 'rpm',
+    title: 'x-cmd · Rocky / RHEL / Fedora',
+    tagline: '官方 RPM 仓库：dnf 一行装上。',
+    os: 'Rocky · RHEL · Fedora',
+    install: [
+      'sudo curl -fsSL https://www.x-cmd.com/rpm/x-cmd.repo \\',
+      '  -o /etc/yum.repos.d/x-cmd.repo',
+      'sudo dnf install -y x-cmd',
+    ],
+    alt: [
+      ['装别的包', ['sudo dnf install -y spinip token-actuary zhhz']],
+      ['指定版本', ['sudo dnf install -y spinip-0.3.0-1.x86_64']],
+    ],
+    docs: 'https://www.x-cmd.com/rpm/docs/0-install/cn.md',
+    source: 'https://github.com/x-cmd/rpm',
+    key: 'https://www.x-cmd.com/rpm/keys/x-cmd-official-signkey.asc',
+    packages: [['x-cmd', '0.9.9'], ['spinip', '0.4.1'], ['token-actuary', '0.1.2'], ['zhhz', '0.8.4']],
+    faq: [
+      [
+        '要签名吗？',
+        '当前仓库未签名，dnf 会提示 gpgcheck 被跳过（gpgcheck=0）。',
+      ],
+    ],
+  },
+  {
     id: 'apk',
     title: 'x-cmd · Alpine',
     tagline: '官方 APK 仓库。Alpine 原生，不用装 glibc 兼容层。',
@@ -432,5 +487,24 @@ ${faq}
 </script>
 </body>
 </html>
+`;
+}
+
+/** 404 页：没有这个生态的仓时，给一个像样的页面（而不是站点的 404） */
+export function renderNotFound(ecoId: string): string {
+  const others = ECOS.map((e) => `<a href="/${e.id}/"><b>${esc(e.id)}</b><span>${esc(e.os)}</span></a>`).join('\n');
+  return `<!doctype html>
+<html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>没有这一页 · x-cmd</title><style>${CSS}</style></head>
+<body>
+<div class="hero"><div class="wrap">
+  <div class="eyebrow">404</div>
+  <h1>这里没有东西</h1>
+  <p class="lede">${esc(ecoId)} 这个生态没有这个路径。下面是有的：</p>
+</div></div>
+<div class="wrap"><section><h2>八个生态</h2><div class="eco">
+${others}
+</div></section></div>
+</body></html>
 `;
 }

@@ -91,7 +91,7 @@ export function isRepoFile(rest: string): boolean {
   return REPO_FILE_RE.test(rest);
 }
 
-import { ECOS, renderLanding } from './landing.ts';
+import { ECOS, renderLanding, renderNotFound } from './landing.ts';
 
 /** 落地页：路径段 → 页面元信息 */
 const LANDING = Object.fromEntries(ECOS.map((e) => [e.id, e]));
@@ -155,7 +155,16 @@ export default {
         headers: {
           'content-type': 'text/html; charset=utf-8',
           'cache-control': 'public, max-age=60',
+          'x-worker': 'x-repo',
         },
+      });
+    }
+
+    // 这个生态没有仓（brew/scoop/conda/asdf）⇒ 子路径是我们自己的 404
+    if (!ECOSYSTEMS[split.eco]) {
+      return new Response(renderNotFound(split.eco), {
+        status: 404,
+        headers: { 'content-type': 'text/html; charset=utf-8' },
       });
     }
 
