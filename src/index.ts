@@ -91,6 +91,11 @@ export function isRepoFile(rest: string): boolean {
   return REPO_FILE_RE.test(rest);
 }
 
+import { ECOS, renderLanding } from './landing.ts';
+
+/** 落地页：路径段 → 页面元信息 */
+const LANDING = Object.fromEntries(ECOS.map((e) => [e.id, e]));
+
 // 映射表缓存
 const TTL_MS = 5 * 60 * 1000;
 let cache: { at: number; data: Record<string, Record<string, string>> } | null = null;
@@ -101,7 +106,11 @@ async function loadMaps(): Promise<Record<string, Record<string, string>>> {
     Object.entries(ECOSYSTEMS).map(async ([eco, { repo, ref }]) => {
       const url = `https://raw.githubusercontent.com/${repo}/${ref}/packages.json`;
       try {
-        const res = await fetch(url, { cf: { cacheTtl: 300 } } as RequestInit);
+        // 超时兜底：拉不到映射表也要把页面渲染出来（包列表会空，但页面不挂）
+        const res = await fetch(url, {
+          cf: { cacheTtl: 300 },
+          signal: AbortSignal.timeout(8000),
+        } as RequestInit);
         if (!res.ok) return;
         const data = (await res.json()) as Record<string, Record<string, string>>;
         out[eco] = data[eco] || {};
@@ -137,6 +146,19 @@ export default {
     if (!split) return fetch(request);
 
     const maps = await getMaps();
+
+    // 落地页：/apk、/apk/ …… 由 worker 渲染（数据来自该生态的索引）
+    const landing = LANDING[split.eco];
+    if (landing && (split.rest === '' || split.rest === '/')) {
+      const html = renderLanding(landing, maps[split.eco] || {});
+      return new Response(html, {
+        headers: {
+          'content-type': 'text/html; charset=utf-8',
+          'cache-control': 'public, max-age=60',
+        },
+      });
+    }
+
     const target = (maps[split.eco] || {})[split.rest];
     if (target) {
       // 包在 release 里 → 302 到 release 资产
