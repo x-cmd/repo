@@ -129,9 +129,17 @@ async function getMaps(): Promise<Record<string, Record<string, string>>> {
   return cache.data;
 }
 
-/** 切出生态名与生态内的相对路径。 */
+/**
+ * 切出生态名与生态内的相对路径。
+ *
+ * 注意：要认**落地页表里的全部生态**（含 brew/scoop/conda/asdf）——
+ * 它们没有仓（没有 packages.json、没有索引），但有落地页。
+ * 早先只认 ECOSYSTEMS 的四个 ⇒ 这几个路径直接被判为"不是生态"而原样透传，
+ * 请求落到站点（表现为"路由建了却不接管"）。
+ */
 export function splitEco(path: string): { eco: string; rest: string } | null {
-  for (const name of Object.keys(ECOSYSTEMS)) {
+  const ecos = new Set([...Object.keys(ECOSYSTEMS), ...Object.keys(LANDING)]);
+  for (const name of ecos) {
     if (path === `/${name}` || path.startsWith(`/${name}/`)) {
       return { eco: name, rest: path.slice(name.length + 1).replace(/^\//, '') };
     }
@@ -149,7 +157,7 @@ export default {
 
     // 落地页：/apk、/apk/ …… 由 worker 渲染（数据来自该生态的索引）
     const landing = LANDING[split.eco];
-    if (landing && (split.rest === '' || split.rest === '/')) {
+    if (landing && landing.enabled !== false && (split.rest === '' || split.rest === '/')) {
       const html = renderLanding(landing, maps[split.eco] || {});
       return new Response(html, {
         headers: {

@@ -10,6 +10,8 @@
  */
 
 export interface EcoMeta {
+  /** 是否上线（deb/rpm 先不开：保持站点的现有文档页） */
+  enabled?: boolean;
   /** 生态 id（路径段） */
   id: string;
   /** 页面标题 */
@@ -38,6 +40,7 @@ export interface EcoMeta {
 export const ECOS: EcoMeta[] = [
   {
     id: 'deb',
+    enabled: false,
     title: 'x-cmd · Debian / Ubuntu',
     tagline: '官方 APT 仓库：x-cmd 本体，加上几个好用的命令行工具。',
     os: 'Debian · Ubuntu',
@@ -68,6 +71,7 @@ export const ECOS: EcoMeta[] = [
   },
   {
     id: 'rpm',
+    enabled: false,
     title: 'x-cmd · Rocky / RHEL / Fedora',
     tagline: '官方 RPM 仓库：dnf 一行装上。',
     os: 'Rocky · RHEL · Fedora',
