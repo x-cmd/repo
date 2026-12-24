@@ -195,18 +195,22 @@ export const ECOS: EcoMeta[] = [
     tagline: '一个频道，四家客户端：conda、mamba、micromamba、pixi 都认。',
     os: '全平台',
     install: [
-      'pixi global install -c https://www.x-cmd.com/conda/ x-cmd',
+      'pixi global install -c https://x-cmd.com/conda/ x-cmd',
       '# 或者',
-      'conda install -c https://www.x-cmd.com/conda/ x-cmd',
+      'conda install -c https://x-cmd.com/conda/ x-cmd',
     ],
     alt: [
-      ['装进一个环境', ['conda create -y -p ./env -c https://www.x-cmd.com/conda/ x-cmd']],
-      ['micromamba', ['micromamba create -y -p ./env -c https://www.x-cmd.com/conda/ x-cmd']],
+      ['装进一个环境', ['conda create -y -p ./env -c https://x-cmd.com/conda/ x-cmd']],
+      ['micromamba', ['micromamba create -y -p ./env -c https://x-cmd.com/conda/ x-cmd']],
     ],
     source: 'https://github.com/x-cmd/conda-pkg',
     docs: 'https://www.x-cmd.com/conda/',
     packages: [['x-cmd', '0.9.9'], ['spinip', '0.4.1'], ['token-actuary', '0.1.2'], ['zhhz', '0.8.4']],
     faq: [
+      [
+        'www 与不带 www 的域名都能用吗？',
+        '都能。频道在 https://x-cmd.com/conda/ 与 https://www.x-cmd.com/conda/ 都可用 —— worker 直接服务不带 www 的那个。',
+      ],
       [
         '会碰我的 conda-forge 依赖树吗？',
         '不会。这些包 depends 为空，不引入任何依赖，也不降级你已有的包。',

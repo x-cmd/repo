@@ -103,6 +103,13 @@ const REPO_FILE_RE = new RegExp(
   ].join('|'),
 );
 
+/** 索引类路径：客户端每次都要看到最新的 ⇒ 短缓存 */
+function isIndexPath(rest: string): boolean {
+  return (
+    /(^|\/)(repodata\.json(\.zst)?|current_repodata\.json|Packages(\.gz)?|APKINDEX\.tar\.gz|Release|InRelease|repomd\.xml)$/.test(rest)
+  );
+}
+
 /** 这条路径是仓里的文件（索引/包/公钥），还是文档页？ */
 export function isRepoFile(rest: string): boolean {
   return REPO_FILE_RE.test(rest);
@@ -230,6 +237,15 @@ export default {
         if (res.status >= 500) res = await fetch(url2, request);
         last = res;
         if (res.status === 404 && base !== bases[bases.length - 1]) continue;
+        // 索引要尽快更新（客户端每次都读它）；包体大且不变 ⇒ 缓存久一点
+        if (res.ok && !res.headers.get('x-worker')) {
+          const out = new Response(res.body, res);
+          out.headers.set(
+            'cache-control',
+            isIndexPath(split.rest) ? 'public, max-age=60' : 'public, max-age=3600',
+          );
+          return out;
+        }
         return res;
       } catch {
         continue;
