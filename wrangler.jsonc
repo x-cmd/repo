@@ -20,6 +20,7 @@
   // 注意：一条 "www.x-cmd.com/deb/*" 会把 /deb/ 的文档页也吃进来
   // （Cloudflare 的 * 跨斜杠），所以按「整段」写：精确路径 + 路径/*。
   "routes": [
+    { "pattern": "www.x-cmd.com/sitemap-eco.xml", "zone_name": "x-cmd.com" },
     { "pattern": "www.x-cmd.com/deb/pool/*", "zone_name": "x-cmd.com" },
     { "pattern": "www.x-cmd.com/deb/keys/*", "zone_name": "x-cmd.com" },
     { "pattern": "www.x-cmd.com/deb/dists/*", "zone_name": "x-cmd.com" },
@@ -55,6 +56,12 @@
     { "pattern": "x-cmd.com/apk/*", "zone_name": "x-cmd.com" },
     { "pattern": "x-cmd.com/pacman/*", "zone_name": "x-cmd.com" }
   ],
+  // 静态资源（sitemap 等）：仓里 public/ 下的文件直接可取
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
+  },
+
   // 不开 workers.dev：线上只走 www.x-cmd.com 的路由。
   "workers_dev": false,
   "preview_urls": false

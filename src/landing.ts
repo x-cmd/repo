@@ -195,15 +195,16 @@ export const ECOS: EcoMeta[] = [
     tagline: '一个频道，四家客户端：conda、mamba、micromamba、pixi 都认。',
     os: '全平台',
     install: [
-      'pixi global install -c https://x-cmd.github.io/conda-pkg x-cmd',
+      'pixi global install -c https://www.x-cmd.com/conda/ x-cmd',
       '# 或者',
-      'conda install -c https://x-cmd.github.io/conda-pkg x-cmd',
+      'conda install -c https://www.x-cmd.com/conda/ x-cmd',
     ],
     alt: [
-      ['装进一个环境', ['conda create -y -p ./env -c https://x-cmd.github.io/conda-pkg x-cmd']],
-      ['micromamba', ['micromamba create -y -p ./env -c https://x-cmd.github.io/conda-pkg x-cmd']],
+      ['装进一个环境', ['conda create -y -p ./env -c https://www.x-cmd.com/conda/ x-cmd']],
+      ['micromamba', ['micromamba create -y -p ./env -c https://www.x-cmd.com/conda/ x-cmd']],
     ],
     source: 'https://github.com/x-cmd/conda-pkg',
+    docs: 'https://www.x-cmd.com/conda/',
     packages: [['x-cmd', '0.9.9'], ['spinip', '0.4.1'], ['token-actuary', '0.1.2'], ['zhhz', '0.8.4']],
     faq: [
       [
@@ -381,6 +382,37 @@ export function renderLanding(eco: EcoMeta, maps: Record<string, string>): strin
     )
     .join('\n');
 
+  // 结构化数据：SoftwareApplication + FAQPage
+  const jsonLd: Record<string, unknown> = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'SoftwareApplication',
+        name: eco.id,
+        applicationCategory: 'DeveloperApplication',
+        operatingSystem: eco.os,
+        description: eco.tagline,
+        url: `https://www.x-cmd.com/${eco.id}/`,
+        softwareVersion: [...pkgs.entries()][0]?.[1] ? [...[...pkgs.values()][0]][0] : '',
+        offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+        install: eco.install.join('\n'),
+        author: { '@type': 'Organization', name: 'x-cmd', url: 'https://www.x-cmd.com/' },
+      },
+      ...(eco.faq && eco.faq.length
+        ? [
+            {
+              '@type': 'FAQPage',
+              mainEntity: eco.faq.map(([q, a]) => ({
+                '@type': 'Question',
+                name: q,
+                acceptedAnswer: { '@type': 'Answer', text: a },
+              })),
+            },
+          ]
+        : []),
+    ],
+  };
+
   return `<!doctype html>
 <html lang="zh-Hans">
 <head>
@@ -388,7 +420,21 @@ export function renderLanding(eco: EcoMeta, maps: Record<string, string>): strin
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(eco.title)} · x-cmd 官方仓库</title>
 <meta name="description" content="${esc(eco.tagline)}">
+<meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://www.x-cmd.com/${eco.id}/">
+
+<!-- Open Graph / Twitter -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="x-cmd">
+<meta property="og:title" content="${esc(eco.title)} · x-cmd 官方仓库">
+<meta property="og:description" content="${esc(eco.tagline)}">
+<meta property="og:url" content="https://www.x-cmd.com/${eco.id}/">
+<meta property="og:image" content="https://www.x-cmd.com/icons/apple-touch-120x120.png">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${esc(eco.title)} · x-cmd 官方仓库">
+<meta name="twitter:description" content="${esc(eco.tagline)}">
+<meta name="twitter:image" content="https://www.x-cmd.com/og.png">
 <style>${CSS}</style>
 </head>
 <body>
@@ -453,6 +499,9 @@ ${faq}
   <a href="https://www.x-cmd.com/">x-cmd.com</a>
 </div></footer>
 
+
+<!-- 结构化数据：软件本身 + FAQ（FAQPage 才能进搜索结果的富摘要） -->
+<script type="application/ld+json">${esc(JSON.stringify(jsonLd))}</script>
 <script>
 (function(){
   document.querySelectorAll('.code').forEach(function(box){
@@ -497,6 +546,37 @@ ${faq}
 /** 404 页：没有这个生态的仓时，给一个像样的页面（而不是站点的 404） */
 export function renderNotFound(ecoId: string): string {
   const others = ECOS.map((e) => `<a href="/${e.id}/"><b>${esc(e.id)}</b><span>${esc(e.os)}</span></a>`).join('\n');
+  // 结构化数据：SoftwareApplication + FAQPage
+  const jsonLd: Record<string, unknown> = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'SoftwareApplication',
+        name: eco.id,
+        applicationCategory: 'DeveloperApplication',
+        operatingSystem: eco.os,
+        description: eco.tagline,
+        url: `https://www.x-cmd.com/${eco.id}/`,
+        softwareVersion: [...pkgs.entries()][0]?.[1] ? [...[...pkgs.values()][0]][0] : '',
+        offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+        install: eco.install.join('\n'),
+        author: { '@type': 'Organization', name: 'x-cmd', url: 'https://www.x-cmd.com/' },
+      },
+      ...(eco.faq && eco.faq.length
+        ? [
+            {
+              '@type': 'FAQPage',
+              mainEntity: eco.faq.map(([q, a]) => ({
+                '@type': 'Question',
+                name: q,
+                acceptedAnswer: { '@type': 'Answer', text: a },
+              })),
+            },
+          ]
+        : []),
+    ],
+  };
+
   return `<!doctype html>
 <html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>没有这一页 · x-cmd</title><style>${CSS}</style></head>

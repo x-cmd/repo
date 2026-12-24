@@ -59,6 +59,22 @@ const ECOSYSTEMS: Record<string, {
     docs: 'https://cn.x-cmd.com/pacman',
     pages: 'https://x-cmd.github.io/pacman',
   },
+  // conda 频道与 asdf 索引的内容在 GitHub Pages 上；
+  // worker 把它们也代理到 www.x-cmd.com/<生态>/ ⇒ 所有生态一个入口。
+  conda: {
+    repo: 'x-cmd/conda-pkg',
+    ref: 'main',
+    files: 'https://x-cmd.github.io/conda-pkg',
+    docs: 'https://x-cmd.github.io/conda-pkg',
+    pages: 'https://x-cmd.github.io/conda-pkg',
+  },
+  asdf: {
+    repo: 'x-cmd/asdf-pkg',
+    ref: 'main',
+    files: 'https://x-cmd.github.io/asdf-pkg',
+    docs: 'https://x-cmd.github.io/asdf-pkg',
+    pages: 'https://x-cmd.github.io/asdf-pkg',
+  },
 };
 
 /**
@@ -80,9 +96,10 @@ const ECOSYSTEMS: Record<string, {
  */
 const REPO_FILE_RE = new RegExp(
   [
-    /^(dists|pool|keys|repodata|Packages)\//.source,
-    /(^|\/)[^/]+\.(db|db\.tar\.gz|files|files\.tar\.gz|asc|fpr|pkg\.tar\.zst|rpm|deb|apk)$/.source,
+    /^(dists|pool|keys|repodata|Packages|meta)\//.source,
+    /(^|\/)[^/]+\.(db|db\.tar\.gz|files|files\.tar\.gz|asc|fpr|pkg\.tar\.zst|rpm|deb|apk|conda)$/.source,
     /(^|\/)APKINDEX\.tar\.gz$/.source,
+    /(^|\/)repodata\.json(\.zst)?$/.source,
   ].join('|'),
 );
 
@@ -150,6 +167,15 @@ export function splitEco(path: string): { eco: string; rest: string } | null {
 export default {
   async fetch(request: Request, env: Record<string, unknown>, ctx: ExecutionContext) {
     const url = new URL(request.url);
+
+    // sitemap：仓里 public/ 下的静态文件（每个生态一份 + 一份总表）
+    const assets = env.ASSETS as { fetch: (input: RequestInfo) => Promise<Response> } | undefined;
+    if (assets && /^\/(?:[a-z]+\/)?sitemap(?:-eco)?\.xml$/.test(url.pathname)) {
+      const key = url.pathname === '/sitemap.xml' ? '/sitemap-eco.xml' : url.pathname;
+      const hit = await assets.fetch(new Request(new URL(key, url.origin).toString()));
+      if (hit.ok) return hit;
+    }
+
     const split = splitEco(url.pathname);
     if (!split) return fetch(request);
 
