@@ -235,6 +235,8 @@ export default {
       const url2 = `${base}${tail}${url.search}`;
       try {
         // 缓存 TTL 由 worker 定，不跟源站（Pages 的 max-age=600 ⇒ 索引更新要等 10 分钟）
+        // 签名文件（.sig/.asc/.gpg/.adb）不常变 ⇒ 缓存久一点
+        // （不然 pacman 第一次下 .sig 会卡在冷回源上）
         const ttl = isIndexPath(split.rest) ? 60 : 3600;
         let res = await fetch(url2, request, {
           cf: { cacheTtl: ttl, cacheEverything: true },
