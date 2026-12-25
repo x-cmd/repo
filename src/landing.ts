@@ -109,15 +109,15 @@ export const ECOS: EcoMeta[] = [
       '# 2. 加源',
       'echo "https://www.x-cmd.com/apk/" >> /etc/apk/repositories',
       '',
-      '# 3. 刷新索引（还没官方签名 ⇒ --allow-untrusted）',
-      'apk update --allow-untrusted',
+      '# 3. 刷新索引（索引已签名，不需要 --allow-untrusted）',
+      'apk update',
       '',
       '# 4. 装',
-      'apk add --allow-untrusted x-cmd',
+      'apk add x-cmd',
     ],
     alt: [
-      ['装别的包', ['apk add --allow-untrusted spinip token-actuary zhhz']],
-      ['指定版本', ['apk add --allow-untrusted spinip=0.3.0-r0']],
+      ['装别的包', ['apk add spinip token-actuary zhhz']],
+      ['指定版本', ['apk add spinip=0.3.0-r0']],
     ],
     docs: 'https://www.x-cmd.com/apk/docs/0-install/cn.md',
     source: 'https://github.com/x-cmd/apk',
@@ -126,7 +126,11 @@ export const ECOS: EcoMeta[] = [
     faq: [
       [
         '要加 --allow-untrusted 吗？',
-        '目前要。仓库的索引与包还没用官方私钥签名（私钥只在 CI 里），apk 会拒签未知的签名。签名上线后这个参数就可以去掉。',
+        '不用。仓库发的是 v3 索引，而且索引是签过名的 —— 公钥在 keys/ 里，客户端下载后即可验证。',
+      ],
+      [
+        '支持哪些 Alpine 版本？',
+        '3.23 及以上（apk-tools 3.x）。3.19–3.22 的 apk-tools 2.x 只认 v2 索引，用不了本仓库。',
       ],
       [
         '需要 sudo 吗？',
