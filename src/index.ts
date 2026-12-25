@@ -61,6 +61,8 @@ const ECOSYSTEMS: Record<string, {
   },
   // conda 频道与 asdf 索引的内容在 GitHub Pages 上；
   // worker 把它们也代理到 www.x-cmd.com/<生态>/ ⇒ 所有生态一个入口。
+  // conda 频道：索引在仓里（<subdir>/repodata.json），包在 release ⇒ worker 做 302。
+  // 索引直接从 raw.githubusercontent 取，不用等 Pages 发布。
   conda: {
     repo: 'x-cmd/conda-pkg',
     ref: 'main',
@@ -232,7 +234,11 @@ export default {
     for (const base of bases) {
       const url2 = `${base}${tail}${url.search}`;
       try {
-        let res = await fetch(url2, request);
+        // 缓存 TTL 由 worker 定，不跟源站（Pages 的 max-age=600 ⇒ 索引更新要等 10 分钟）
+        const ttl = isIndexPath(split.rest) ? 60 : 3600;
+        let res = await fetch(url2, request, {
+          cf: { cacheTtl: ttl, cacheEverything: true },
+        } as RequestInit);
         // 源站偶发 5xx/超时 → 重试一次
         if (res.status >= 500) res = await fetch(url2, request);
         last = res;
